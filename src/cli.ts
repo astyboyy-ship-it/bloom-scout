@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EnvError, loadExchange, locateExchange, preflight, startRelay } from "./exchange.ts";
@@ -90,22 +90,31 @@ export async function main(argv: string[], io: Io): Promise<number> {
     }
     mkdirSync(out, { recursive: true });
     const files = { receipt: "receipt.json", buyerOpening: "buyer-opening.json", sellerOpening: "seller-opening.json" };
+    const reports = ["match-report.md", "session-recap.md", "dual-verification-checklist.md", "summary.json"];
+    // The folder is new or this tool's own: clear what an earlier run wrote, so no receipt outlives the run that made it.
+    for (const f of [...reports, ...Object.values(files)]) rmSync(join(out, f), { force: true });
     const show = (f: string) => relative(io.cwd, join(out, f)).split("\\").join("/");
     writeFileSync(join(out, MARKER), "Written by scout-match demo; replaced on every run.\n");
     writeFileSync(join(out, "match-report.md"), matchReport(r));
     writeFileSync(join(out, "session-recap.md"), sessionRecap(r));
     writeFileSync(join(out, "dual-verification-checklist.md"), dualChecklist(r, { receipt: show(files.receipt), buyerOpening: show(files.buyerOpening), sellerOpening: show(files.sellerOpening) }));
     writeFileSync(join(out, "summary.json"), `${JSON.stringify({ outcome: r.outcome, need: r.need.name, chosen: r.chosen && { seller: r.sellerLabels[r.chosen.owner], ask: r.chosen.ask }, room: r.room, receipt: r.receipt?.hash ?? null, verification: r.verification }, null, 2)}\n`);
-    if (r.receipt) writeFileSync(join(out, files.receipt), `${JSON.stringify(r.receipt.payload, null, 2)}\n`);
-    if (r.openings.buyer) writeFileSync(join(out, files.buyerOpening), `${JSON.stringify(r.openings.buyer, null, 2)}\n`);
-    if (r.openings.seller) writeFileSync(join(out, files.sellerOpening), `${JSON.stringify(r.openings.seller, null, 2)}\n`);
+    const written = [...reports];
+    const save = (f: string, v: unknown) => (writeFileSync(join(out, f), `${JSON.stringify(v, null, 2)}\n`), written.push(f));
+    if (r.receipt) save(files.receipt, r.receipt.payload);
+    if (r.openings.buyer) save(files.buyerOpening, r.openings.buyer);
+    if (r.openings.seller) save(files.sellerOpening, r.openings.seller);
 
     const ok = r.outcome === "CLEARED" && r.verification.buyer?.valid && r.verification.buyer.checks.mandateBounds === "pass" && r.verification.seller?.valid && r.verification.seller.checks.mandateBounds === "pass" && !r.verification.transcript;
     if (a.json) io.stdout(`${JSON.stringify({ outcome: r.outcome, ok: !!ok, out: show(""), receipt: r.receipt?.hash ?? null }, null, 2)}\n`);
     else {
       io.stdout(`\n${matchReport(r).replace(/^# .*\n\n/, "")}\n${sessionRecap(r).replace(/^# .*\n\n/, "")}\n`);
-      io.stdout(`${ok ? "VERIFIED" : "NOT VERIFIED"}: buyer-side check ${r.verification.buyer?.valid ? "valid" : "-"}, seller-side check ${r.verification.seller?.valid ? "valid" : "-"}, transcript ${r.verification.transcript ? "BROKEN" : "intact"}\n`);
-      io.stdout(`Wrote ${show("")}: match-report.md, session-recap.md, dual-verification-checklist.md, receipt.json, both mandate openings.\n`);
+      // Only a cleared room has a receipt and a transcript check; the other outcomes say so instead of a verdict.
+      if (r.outcome === "CLEARED")
+        io.stdout(`${ok ? "VERIFIED" : "NOT VERIFIED"}: buyer-side check ${r.verification.buyer?.valid ? "valid" : "-"}, seller-side check ${r.verification.seller?.valid ? "valid" : "-"}, transcript ${r.verification.transcript ? "BROKEN" : "intact"}\n`);
+      else if (r.outcome === "NO_QUALIFIED_COUNTERPARTY") io.stdout("NO MATCH: no counterparty met the need, so no room was opened and nothing was signed.\n");
+      else io.stdout("NO DEAL: the room ended without a deal, so nothing was signed and there is no receipt to verify.\n");
+      io.stdout(`Wrote ${show("")}: ${written.join(", ")}.\n`);
     }
     return ok ? 0 : 1;
   } catch (e) {

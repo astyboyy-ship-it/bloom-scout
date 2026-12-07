@@ -43,6 +43,16 @@ test("demo: discover, qualify, match, negotiate, dual-sign, clear and verify, on
   assert.equal(tampered.status, 1);
   assert.match(tampered.stdout, /the receipt does not hash to the stated hash/);
   assert.equal(run(["demo"], dir).status, 0, "its own output folder is replaced");
+
+  // No match: exit 1, a line that says so (no verdict on a transcript that never existed), and no stale receipt.
+  const need = JSON.parse(readFileSync(join(HERE, "..", "fixtures", "need-inference.json"), "utf8"));
+  writeFileSync(join(dir, "strict.json"), JSON.stringify({ ...need, minCompletedDeals: 1 }));
+  const none = run(["demo", "--need", "strict.json"], dir);
+  assert.equal(none.status, 1, none.stderr);
+  assert.match(none.stdout, /NO MATCH: no counterparty met the need, so no room was opened and nothing was signed\./);
+  assert.match(none.stdout, /Wrote scout-match-out: match-report\.md, session-recap\.md, dual-verification-checklist\.md, summary\.json\.\n/);
+  assert.doesNotMatch(none.stdout, /VERIFIED|transcript intact/);
+  for (const f of ["receipt.json", "buyer-opening.json", "seller-opening.json"]) assert.ok(!existsSync(join(out, f)), `${f} from the cleared run is gone`);
 });
 
 test("preflight names the missing piece and the command that fixes it, never a false 'not found'", () => {

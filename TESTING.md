@@ -54,8 +54,9 @@ the broken checks: the hash, both signatures and the ledger proof.
 
 Copy `fixtures/need-inference.json`, then change the ceiling or a requirement, or add
 `"minCompletedDeals": 1`. Run `node bin/scout-match.mjs demo --need my-need.json`. With `minCompletedDeals` at 1,
-every seller is rejected, because a fresh local relay has no history, and the run says so (exit 1, no room
-opened).
+every seller is rejected, because a fresh local relay has no history. The run ends with `NO MATCH: no counterparty
+met the need, so no room was opened and nothing was signed.` and exits 1. The receipt and openings from an earlier
+run are removed from `scout-match-out/`, so the folder only ever holds one run.
 
 ## What we'd like to hear
 
