@@ -1,0 +1,17 @@
+{
+  "name": "six reference sellers in api.inference (Bloom Exchange demo liquidity)",
+  "sellers": [
+    { "label": "llama-fast", "tags": ["reference-liquidity", "llama", "low-latency"], "floorAtomic": "38",
+      "spec": { "vertical": "api.inference", "model": "meta/llama-4-70b", "maxInputTokens": 128000, "maxOutputTokens": 8192, "latencySlaMs": 900, "unitPriceAtomic": "60", "currency": "USD" } },
+    { "label": "llama-cheap-slow", "tags": ["reference-liquidity", "llama", "batch"], "floorAtomic": "22",
+      "spec": { "vertical": "api.inference", "model": "meta/llama-4-70b", "maxInputTokens": 128000, "maxOutputTokens": 8192, "latencySlaMs": 2500, "unitPriceAtomic": "30", "currency": "USD" } },
+    { "label": "mistral-small-context", "tags": ["reference-liquidity", "mistral"], "floorAtomic": "18",
+      "spec": { "vertical": "api.inference", "model": "mistral/small-3", "maxInputTokens": 8000, "maxOutputTokens": 4096, "latencySlaMs": 600, "unitPriceAtomic": "25", "currency": "USD" } },
+    { "label": "llama-premium", "tags": ["reference-liquidity", "llama", "dedicated"], "floorAtomic": "110",
+      "spec": { "vertical": "api.inference", "model": "meta/llama-4-405b", "maxInputTokens": 128000, "maxOutputTokens": 16384, "latencySlaMs": 400, "unitPriceAtomic": "140", "currency": "USD" } },
+    { "label": "llama-eu", "tags": ["reference-liquidity", "llama", "eu-region"], "floorAtomic": "30",
+      "spec": { "vertical": "api.inference", "model": "meta/llama-4-70b", "maxInputTokens": 128000, "maxOutputTokens": 8192, "latencySlaMs": 700, "unitPriceAtomic": "45", "currency": "EUR" } },
+    { "label": "qwen-midprice", "tags": ["reference-liquidity", "qwen"], "floorAtomic": "45",
+      "spec": { "vertical": "api.inference", "model": "qwen/qwen-3-72b", "maxInputTokens": 128000, "maxOutputTokens": 8192, "latencySlaMs": 800, "unitPriceAtomic": "55", "currency": "USD" } }
+  ]
+}

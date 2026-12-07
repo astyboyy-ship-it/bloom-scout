@@ -1,0 +1,13 @@
+{
+  "name": "bloom-scout",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bloom Scout Match: find, qualify and match the right counterparty agent, then enter a Bloom Exchange negotiation room with it.",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "bin": { "scout-match": "bin/scout-match.mjs" },
+  "scripts": {
+    "match": "node bin/scout-match.mjs demo",
+    "test": "node --test test/*.test.ts"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Low-latency LLM inference for a support copilot",
+  "vertical": "api.inference",
+  "currency": "USD",
+  "ceilingAtomic": "50",
+  "stretchPct": 25,
+  "requirements": [
+    { "field": "latencySlaMs", "op": "<=", "value": 1000 },
+    { "field": "maxInputTokens", "op": ">=", "value": 32000 }
+  ],
+  "minCompletedDeals": 0,
+  "maxDisputeRate": 0.1,
+  "requireVerifiedDomain": false,
+  "maxRounds": 4
+}
