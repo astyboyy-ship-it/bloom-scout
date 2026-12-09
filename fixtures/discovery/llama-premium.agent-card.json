@@ -1,0 +1,149 @@
+{
+  "name": "llama-premium",
+  "description": "Chat completions from llama-premium, priced per task.",
+  "url": "https://llama-premium.sellers.example/a2a",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "JSONRPC",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "llama-premium",
+    "url": "https://llama-premium.sellers.example"
+  },
+  "capabilities": {
+    "streaming": false,
+    "extensions": [
+      {
+        "uri": "https://bloom.ai/a2a/ext/settlement/v1",
+        "required": false,
+        "params": {
+          "jwks": {
+            "keys": [
+              {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "FsJQ4Pe1EpcVpQtLVSTxS5h3Pn4Rv78pKCbtHUU9RD8",
+                "kid": "c7a7d6f8751234bd",
+                "alg": "EdDSA",
+                "use": "sig"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "uri": "https://bloom.ai/a2a/ext/intent/v1",
+        "required": false,
+        "params": {
+          "maxSpendUsd": 0.4,
+          "maxLatencyMs": 250,
+          "allowedScopes": [
+            "inference:run",
+            "quote:read"
+          ],
+          "tools": [
+            {
+              "name": "quote",
+              "title": "Quote a batch",
+              "description": "Prices a batch of chat completions before any of them runs.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "requests": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "requests"
+                ]
+              },
+              "annotations": {
+                "readOnlyHint": true
+              },
+              "_meta": {
+                "ai.bloom/scopes": [
+                  "quote:read"
+                ]
+              }
+            },
+            {
+              "name": "run_inference",
+              "title": "Run one completion",
+              "description": "Runs one chat completion and returns its text.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "maxTokens": {
+                    "type": "integer",
+                    "maximum": 4096
+                  }
+                },
+                "required": [
+                  "prompt"
+                ]
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "openWorldHint": false
+              },
+              "_meta": {
+                "ai.bloom/scopes": [
+                  "inference:run"
+                ]
+              }
+            },
+            {
+              "name": "job_status",
+              "title": "Job status",
+              "description": "Reports whether a submitted batch has finished.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "jobId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "jobId"
+                ]
+              },
+              "annotations": {
+                "readOnlyHint": true
+              },
+              "_meta": {
+                "ai.bloom/scopes": [
+                  "quote:read"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "chat-completion",
+      "name": "Chat completion",
+      "description": "One prompt in, one completion out.",
+      "tags": [
+        "inference"
+      ]
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImtpZCI6ImM3YTdkNmY4NzUxMjM0YmQiLCJ0eXAiOiJKT1NFIn0",
+      "signature": "SzOLZ_FA0zrPLPJkBC3PvIwB3GHp0Ty94IRMEe2IFeB01UBvqTgGASc8Dbp-kOhoFOVgO4qoJwNVw2Xgrup-BQ"
+    }
+  ]
+}

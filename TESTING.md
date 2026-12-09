@@ -58,6 +58,34 @@ every seller is rejected, because a fresh local relay has no history. The run en
 met the need, so no room was opened and nothing was signed.` and exits 1. The receipt and openings from an earlier
 run are removed from `scout-match-out/`, so the folder only ever holds one run.
 
+## 5. Discover from open descriptors
+
+`discover` needs only the bloom-exchange clone, not `npm ci`.
+
+```sh
+node bin/scout-match.mjs discover fixtures/discovery/* --policy fixtures/buyer-policy.json   # exit 0
+```
+
+| Agent | Source | Expected |
+|---|---|---|
+| qwen-midprice | signed A2A card | QUALIFIED #1, $0.06, 800 ms |
+| phi-mini | signed card inside an email | QUALIFIED #2 |
+| llama-fast | signed A2A card | QUALIFIED #3 |
+| tools | MCP tools/list manifest | REJECTED: KEY_MISSING |
+| llama-cheap-slow | signed A2A card | REJECTED: LATENCY_OVER_SLA 2500 > 1000 ms |
+| llama-premium | signed A2A card | REJECTED: PRICE_OVER_CAP $0.40 > $0.10 |
+| mistral-wide | signed A2A card | REJECTED: SCOPE_NOT_ALLOWED payments:write |
+| open-agent | plain A2A card | REJECTED: CARD_UNSIGNED; CONSTRAINT_UNSTATED |
+
+**Outputs:**
+- **Files:** it writes `scout-match-discovery/qualification-memo.json` and `qualified-intent.json`.
+- **Registry:** it adds 6 lines to `.bloom/agent-registry.jsonl`; run it again and it adds none.
+- **Tamper check:** edit one line of the registry by hand and the next run stops with exit 2, naming the line.
+
+**The whole black-box chain**, with bloom-boundary-kit and bloom-gate cloned beside bloom-scout:
+`node scripts/black-box-demo.ts`. It should end with `All 19 checked outcomes as asserted.` and exit 0.
+`--commands` prints every command it ran, in full.
+
 ## What we'd like to hear
 
 1. **Did it pick the counterparty you would have picked,** and do the rejection reasons convince you?

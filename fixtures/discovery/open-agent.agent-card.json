@@ -1,0 +1,26 @@
+{
+  "name": "open-agent",
+  "description": "A plain A2A card: no signature, no Bloom extensions.",
+  "url": "https://open-agent.sellers.example/a2a",
+  "protocolVersion": "0.3.0",
+  "version": "0.9.0",
+  "capabilities": {
+    "streaming": true
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "run_inference",
+      "name": "Inference",
+      "description": "Runs a prompt.",
+      "tags": [
+        "inference"
+      ]
+    }
+  ]
+}

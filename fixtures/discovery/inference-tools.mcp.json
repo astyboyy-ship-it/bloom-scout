@@ -1,0 +1,69 @@
+{
+  "tools": [
+    {
+      "name": "quote",
+      "title": "Quote a batch",
+      "description": "Prices a batch of chat completions before any of them runs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "requests"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "_meta": {
+        "ai.bloom/scopes": [
+          "quote:read"
+        ]
+      }
+    },
+    {
+      "name": "run_inference",
+      "title": "Run one completion",
+      "description": "Runs one chat completion and returns its text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "maxTokens": {
+            "type": "integer",
+            "maximum": 4096
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ai.bloom/scopes": [
+          "inference:run"
+        ]
+      }
+    }
+  ],
+  "_meta": {
+    "ai.bloom/intent": {
+      "endpoint": "https://tools.sellers.example/mcp",
+      "maxSpendUsd": 0.01,
+      "maxLatencyMs": 400,
+      "allowedScopes": [
+        "inference:run",
+        "quote:read"
+      ]
+    }
+  }
+}

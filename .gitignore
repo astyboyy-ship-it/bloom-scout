@@ -1,2 +1,4 @@
 node_modules/
 scout-match-out/
+scout-match-discovery/
+.bloom/

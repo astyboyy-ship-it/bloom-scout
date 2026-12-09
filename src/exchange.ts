@@ -37,6 +37,29 @@ export function preflight(dir: string): void {
     throw new EnvError("Bloom Exchange's packages are not built (no packages/sdk/dist), and its relay imports them.", `cd ${dir} && npm run build:packages`);
 }
 
+/**
+ * Discovery needs less: the SDK's canonical JSON, its Agent Card verifier and its agent key, plain TypeScript with no
+ * dependencies, so a clone without `npm ci` is enough. Scout Match signs and checks nothing with code of its own.
+ */
+export function preflightSdk(dir: string): void {
+  if (!["canonical.ts", "verify.ts", "agent-key.ts"].every((f) => existsSync(join(dir, "packages", "sdk", "src", f))))
+    throw new EnvError(`Bloom Exchange was not found at ${dir} (no packages/sdk/src/verify.ts there).`, `git clone ${EXCHANGE_URL} beside bloom-scout, or pass --exchange <path> / set BLOOM_EXCHANGE_DIR`);
+}
+
+export type Jwk = { kid: string; x: string };
+export type Sdk = {
+  canonicalize: (value: unknown) => string;
+  verifyAgentCard: (card: unknown) => Promise<{ valid: boolean; kid: string | null }>;
+  cardKeys: (card: unknown) => Jwk[];
+  AgentKey: { fromSeed(seed: string): Promise<{ publicKey: string; sign(message: string): Promise<string> }> };
+};
+
+export async function loadSdk(dir: string): Promise<Sdk> {
+  const load = (f: string) => import(pathToFileURL(join(dir, "packages", "sdk", "src", f)).href);
+  const [canonical, verify, key] = await Promise.all([load("canonical.ts"), load("verify.ts"), load("agent-key.ts")]);
+  return { canonicalize: canonical.canonicalize, verifyAgentCard: verify.verifyAgentCard, cardKeys: verify.cardKeys, AgentKey: key.AgentKey };
+}
+
 /** The modules this kit uses, loaded from the checkout by file URL (Node runs their TypeScript directly). */
 export async function loadExchange(dir: string) {
   const load = (p: string) => import(pathToFileURL(join(dir, p)).href);

@@ -1,0 +1,125 @@
+{
+  "name": "llama-cheap-slow",
+  "description": "Chat completions from llama-cheap-slow, priced per task.",
+  "url": "https://llama-cheap-slow.sellers.example/a2a",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "JSONRPC",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "llama-cheap-slow",
+    "url": "https://llama-cheap-slow.sellers.example"
+  },
+  "capabilities": {
+    "streaming": false,
+    "extensions": [
+      {
+        "uri": "https://bloom.ai/a2a/ext/settlement/v1",
+        "required": false,
+        "params": {
+          "jwks": {
+            "keys": [
+              {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "wf3v3Kq0OHAC6j6GNdWy5EvUmeVByieX3FSwZ2GP6sA",
+                "kid": "745ac3a773b0f724",
+                "alg": "EdDSA",
+                "use": "sig"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "uri": "https://bloom.ai/a2a/ext/intent/v1",
+        "required": false,
+        "params": {
+          "maxSpendUsd": 0.02,
+          "maxLatencyMs": 2500,
+          "allowedScopes": [
+            "inference:run",
+            "quote:read"
+          ],
+          "tools": [
+            {
+              "name": "quote",
+              "title": "Quote a batch",
+              "description": "Prices a batch of chat completions before any of them runs.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "requests": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "requests"
+                ]
+              },
+              "annotations": {
+                "readOnlyHint": true
+              },
+              "_meta": {
+                "ai.bloom/scopes": [
+                  "quote:read"
+                ]
+              }
+            },
+            {
+              "name": "run_inference",
+              "title": "Run one completion",
+              "description": "Runs one chat completion and returns its text.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "maxTokens": {
+                    "type": "integer",
+                    "maximum": 4096
+                  }
+                },
+                "required": [
+                  "prompt"
+                ]
+              },
+              "annotations": {
+                "readOnlyHint": false,
+                "openWorldHint": false
+              },
+              "_meta": {
+                "ai.bloom/scopes": [
+                  "inference:run"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "chat-completion",
+      "name": "Chat completion",
+      "description": "One prompt in, one completion out.",
+      "tags": [
+        "inference"
+      ]
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFZERTQSIsImtpZCI6Ijc0NWFjM2E3NzNiMGY3MjQiLCJ0eXAiOiJKT1NFIn0",
+      "signature": "YFicXk-fE9k7QbOQr-VqQAzLGRTwbpdq9mW0k2mYK6_NrJ6cSWi5px2NLk1EmdhSGCCp6ZaTeKpsk8M2u1oBAw"
+    }
+  ]
+}

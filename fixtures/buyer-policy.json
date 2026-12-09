@@ -1,0 +1,12 @@
+{
+  "schema": "bloom-buyer-policy/1",
+  "maxPriceUsd": 0.1,
+  "maxLatencyMs": 1000,
+  "allowedScopes": [
+    "inference:run",
+    "quote:read"
+  ],
+  "requiredCapabilities": [
+    "run_inference"
+  ]
+}

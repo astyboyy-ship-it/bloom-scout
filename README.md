@@ -48,15 +48,57 @@ with the need in `fixtures/need-inference.json` goes through the steps above. Th
 To try your own need or market, use `--need my-need.json` and `--market my-market.json`, in the same shape as
 `fixtures/`. [TESTING.md](TESTING.md) has the expected output and what to tell us.
 
+## Discover: agents that publish open descriptors
+
+`scout-match discover` finds counterparties outside an Exchange relay, from descriptors agents already publish:
+- **A2A agent cards:** a file, an https URL, or an https origin, read at `/.well-known/agent-card.json` and then
+  `agent.json`;
+- **MCP manifests:** a `tools/list` result;
+- **Cards in text:** a card in an email or a post, between `BEGIN AGENT CARD` and `END AGENT CARD` lines. This marker
+  is Scout Match's own convention, not a standard.
+
+Each descriptor becomes one canonical `bloom-agent-intent/1` record. It holds the agent id, source, capabilities, the
+MCP tools it pins (each by the SHA-256 of its definition), its constraints (`maxSpendUsd`, `maxLatencyMs`,
+`allowedScopes`), its Ed25519 key and an `intentHash`. The hash uses Exchange's own canonical JSON, and
+bloom-boundary and Bloom Gate recompute the same one.
+
+```sh
+node bin/scout-match.mjs discover fixtures/discovery/* --policy fixtures/buyer-policy.json
+```
+
+**What gets checked:**
+- **Signatures:** every card is checked with Exchange's own `verifyAgentCard`.
+- **The buyer policy:** each agent is checked against it with no model call. Each rejection is a code plus the
+  facts compared (`PRICE_OVER_CAP`, `LATENCY_OVER_SLA`, `SCOPE_NOT_ALLOWED`, `CARD_UNSIGNED`, `SIGNATURE_INVALID`,
+  `KEY_CHANGED`, ...), written to `qualification-memo.json`.
+- **The selection:** the cheapest qualified agent's intent goes to `qualified-intent.json`.
+
+**The registry.** Every verified identity is appended to `.bloom/agent-registry.jsonl`. The registry is
+hash-chained, and an unchanged intent appends nothing. It grows only from sources someone named: nothing is
+crawled, and a card with `"noIndex": true` is never written.
+
+**How spoofing is caught.** A card whose key changes after it was first seen is `KEY_CHANGED` and is not written,
+so a spoofed card cannot replace the pinned key.
+
+**Cards fetched over https.** The card must name an endpoint on the host that served it, or on a subdomain of it
+(`ORIGIN_MISMATCH` otherwise; a subdomain never speaks for its parent). Redirects are refused, and plain http is
+fetched only on loopback.
+
+**The black-box chain**, from discovery to a signed final state, with bloom-boundary-kit and bloom-gate checked out
+beside this repository: `node scripts/black-box-demo.ts`. It locks the tool boundary to the qualified intent,
+re-checks it, and attests the final tree with all three hashes in one Gate receipt. Then it runs three attacks:
+a spoofed key, an injected tool and a file edited after the proof.
+
 ## Commands and exit codes
 
 ```
 scout-match demo [--need <file>] [--market <file>] [--out <folder>] [--exchange <path>] [--json]
 scout-match verify <receipt.json> [--opening <opening.json>]...
+scout-match discover <source>... --policy <buyer-policy.json> [--registry <file> | --no-registry] [--out <folder>]
 ```
 
 Exit codes:
-- **0:** cleared and verified (for `verify`: valid);
+- **0:** cleared and verified (for `verify`: valid; for `discover`: an agent qualified);
 - **1:** no deal, or a check failed;
 - **2:** a usage or input error;
 - **3:** the Bloom Exchange checkout is not ready. The message names the missing piece and the command that fixes it.
@@ -74,3 +116,11 @@ Exit codes:
   holds its counter. It never goes over the sealed ceiling.
 - **Both openings appear only because both agents run here.** The seller's opening (its floor) is written so the
   seller-side check can run. In real use each side holds only its own.
+- **A self-signed card proves it is intact, not who holds its key.** Identity comes from three things: the key the
+  registry saw first, `trustedKeys` in the buyer policy, and an https card naming its own host. The first discovery of
+  an agent from a file has none of these, so pin its key with `trustedKeys`.
+- **A key rotation is refused** (`KEY_CHANGED`) until that agent's lines are removed from the registry by hand.
+- **The registry chain detects an edited or removed line; it does not prevent one.** A broken chain stops every run
+  until it is repaired.
+- **An MCP manifest never qualifies on its own:** MCP has no signature, so it carries no key.
+- **The discovery fixtures use public test seeds:** anyone can sign as those agents.
