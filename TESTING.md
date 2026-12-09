@@ -86,6 +86,22 @@ node bin/scout-match.mjs discover fixtures/discovery/* --policy fixtures/buyer-p
 `node scripts/black-box-demo.ts`. It should end with `All 19 checked outcomes as asserted.` and exit 0.
 `--commands` prints every command it ran, in full.
 
+**Act 2, whether to pay:** `node scripts/clearing-demo.ts` runs Act 1 first, then:
+- a lease, the witnesses and `gate verify`, ending in `CLEARING CLEARED`;
+- seven attacks, each caught: DUPLICATE_IGNORED, IDEMPOTENCY_CONFLICT, WITNESS_UNTRUSTED, SCOPE_ESCALATION,
+  LEASE_EXPIRED then STALE_EPOCH, CHAIN_BROKEN, and WITNESS_MISSING.
+
+It should end with `All 18 checked outcomes as asserted.` and exit 0.
+
+## 6. Rotate or revoke a key
+
+After the discovery in step 5:
+1. **Rotate:** `node bin/scout-match.mjs registry rotate qwen-midprice.sellers.example --key <a new Ed25519 public
+   key> --reason "test"`. The qwen card is then `STALE_EPOCH`, because its key was retired.
+2. **Revoke:** `registry revoke qwen-midprice.sellers.example --reason "test"`. Every qwen card is then
+   `KEY_REVOKED`.
+3. **Inspect:** `registry verify` lists each agent's key and epoch.
+
 ## What we'd like to hear
 
 1. **Did it pick the counterparty you would have picked,** and do the rejection reasons convince you?

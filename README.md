@@ -80,6 +80,14 @@ crawled, and a card with `"noIndex": true` is never written.
 **How spoofing is caught.** A card whose key changes after it was first seen is `KEY_CHANGED` and is not written,
 so a spoofed card cannot replace the pinned key.
 
+**Key rotation and revocation are explicit entries.**
+- **`scout-match registry rotate <agentId> --key <new key> --reason <why>`** pins a new key.
+- **`registry revoke <agentId> --reason <why>`** pins none.
+- **Both raise the agent's key epoch** and retire the old key for good. A card signed with a retired key is
+  `STALE_EPOCH`, and any card for a revoked agent is `KEY_REVOKED`.
+- **Repeating either appends nothing** (`DUPLICATE_IGNORED`).
+- **`registry verify`** checks the chain and lists each agent's key and epoch.
+
 **Cards fetched over https.** The card must name an endpoint on the host that served it, or on a subdomain of it
 (`ORIGIN_MISMATCH` otherwise; a subdomain never speaks for its parent). Redirects are refused, and plain http is
 fetched only on loopback.
@@ -89,12 +97,23 @@ beside this repository: `node scripts/black-box-demo.ts`. It locks the tool boun
 re-checks it, and attests the final tree with all three hashes in one Gate receipt. Then it runs three attacks:
 a spoofed key, an injected tool and a file edited after the proof.
 
+**Act 2: whether to pay**, on top of that chain: `node scripts/clearing-demo.ts`.
+- **What it does:** it hands a narrowed lease down from the lock (`bloom-boundary lease issue`), and records the
+  counterparty's signed tool receipt and the payment rail's signed settlement in an append-only witness ledger
+  (`witness add`).
+- **The decision:** it runs `gate verify --worktree`, then asks `bloom-boundary clear` whether to pay. The answer is
+  CLEARED, with a JSON decision and a short memo.
+- **Seven attacks:** a retried callback, a conflicting amount under the same payment id, an unpinned rail, a
+  sub-lease asking for more, an expired then revoked lease, a hand-edited ledger, and no settlement at all. The rules
+  are in bloom-boundary-kit's `docs/authority.md`.
+
 ## Commands and exit codes
 
 ```
 scout-match demo [--need <file>] [--market <file>] [--out <folder>] [--exchange <path>] [--json]
 scout-match verify <receipt.json> [--opening <opening.json>]...
 scout-match discover <source>... --policy <buyer-policy.json> [--registry <file> | --no-registry] [--out <folder>]
+scout-match registry verify | rotate <agentId> --key <new key> --reason <why> | revoke <agentId> --reason <why>
 ```
 
 Exit codes:
@@ -119,8 +138,9 @@ Exit codes:
 - **A self-signed card proves it is intact, not who holds its key.** Identity comes from three things: the key the
   registry saw first, `trustedKeys` in the buyer policy, and an https card naming its own host. The first discovery of
   an agent from a file has none of these, so pin its key with `trustedKeys`.
-- **A key rotation is refused** (`KEY_CHANGED`) until that agent's lines are removed from the registry by hand.
+- **A key changes only by an explicit `registry rotate`.** Until then another key is `KEY_CHANGED`. Never remove
+  registry lines by hand: that breaks the chain, and every later run then refuses the registry.
 - **The registry chain detects an edited or removed line; it does not prevent one.** A broken chain stops every run
-  until it is repaired.
+  until it is repaired. Concurrent runs take turns through a lock, so no append is lost.
 - **An MCP manifest never qualifies on its own:** MCP has no signature, so it carries no key.
 - **The discovery fixtures use public test seeds:** anyone can sign as those agents.

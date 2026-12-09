@@ -6,6 +6,7 @@ import { EnvError, loadExchange, locateExchange, preflight, startRelay } from ".
 import { NeedError, parseNeed } from "./qualify.ts";
 import { PolicyError } from "./qualify-intent.ts";
 import { RegistryError } from "./registry.ts";
+import { RegistryUsage, registryMain } from "./registry-cmd.ts";
 import { dualChecklist, matchReport, sessionRecap } from "./report.ts";
 import { runSession, type Market } from "./session.ts";
 
@@ -17,6 +18,8 @@ Usage:
   scout-match verify <receipt.json> [--opening <opening.json>]... [--exchange <path>]
   scout-match discover <source>... --policy <buyer-policy.json> [--registry <file> | --no-registry] [--out <folder>]
                        [--now <ISO time>] [--exchange <path>] [--json]
+  scout-match registry verify | rotate <agentId> --key <new key> --reason <why> | revoke <agentId> --reason <why>
+                       [--registry <file>] [--now <ISO time>] [--exchange <path>]
 
 demo    Starts Bloom Exchange's own relay on this machine (in-memory, nothing leaves it), lets Exchange's reference
         sellers publish a small market, qualifies every seller against your need, negotiates with the match inside
@@ -31,6 +34,10 @@ discover  Reads the sources named and nothing else: A2A agent cards (a file, an 
         against the buyer policy with reason codes, indexes each verified identity in the registry (default
         .bloom/agent-registry.jsonl, append-only and hash-chained), and writes qualification-memo.json and
         qualified-intent.json to --out (default ./scout-match-discovery). No model call: the same inputs give the same memo.
+registry  Checks the registry's chain (verify), or changes an agent's pinned key by an explicit entry: rotate pins a new
+        key, revoke pins none. Both raise the agent's key epoch and retire the old key for good: a card signed with a
+        retired key is STALE_EPOCH, any card for a revoked agent KEY_REVOKED. Rotating to the pinned key, or revoking a
+        revoked agent, appends nothing (DUPLICATE_IGNORED).
 
 Needs a bloom-exchange checkout (main) beside this repository with its dependencies installed and packages built:
   git clone https://github.com/astyboyy-ship-it/bloom-exchange && (cd bloom-exchange && npm ci && npm run build:packages)
@@ -54,9 +61,10 @@ function parse(argv: string[]) {
     const t = argv[i] as string;
     if (t === "--json") json = true;
     else if (t === "--no-registry") noRegistry = true;
-    else if (["--need", "--market", "--out", "--exchange", "--opening", "--policy", "--registry", "--now"].includes(t)) {
+    else if (["--need", "--market", "--out", "--exchange", "--opening", "--policy", "--registry", "--now", "--key", "--reason"].includes(t)) {
       const v = argv[++i];
-      if (v === undefined) throw new UsageError(`${t} needs a value`);
+      // A key may begin with "--" (one Ed25519 key in about 4,096); only a word that reads like an option ends a flag.
+      if (v === undefined || /^--(?:[a-z][a-z-]*)?$/.test(v)) throw new UsageError(`${t} needs a value`);
       flags.set(t, [...(flags.get(t) ?? []), v]);
     } else if (t.startsWith("--")) throw new UsageError(`unknown option ${t}`);
     else pos.push(t);
@@ -78,6 +86,10 @@ export async function main(argv: string[], io: Io): Promise<number> {
     if (!cmd || cmd === "--help" || cmd === "-h" || cmd === "help") return io.stdout(USAGE), 0;
     const a = parse(rest);
     const ex = locateExchange(a.one("--exchange"), io.env);
+    if (cmd === "registry") {
+      const [sub = "", agentId = null] = a.pos;
+      return await registryMain({ sub, agentId, key: a.one("--key") ?? null, reason: a.one("--reason") ?? null, registry: a.one("--registry") ?? DEFAULT_REGISTRY, now: a.one("--now") ?? null, exchange: ex }, io);
+    }
     if (cmd === "discover") {
       const policy = a.one("--policy");
       if (!policy) throw new UsageError("discover needs --policy <buyer-policy.json>");
@@ -141,7 +153,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
   } catch (e) {
     if (e instanceof EnvError) return io.stderr(`scout-match: ${e.message}\n  fix: ${e.fix}\n`), 3;
     if (e instanceof NeedError || e instanceof PolicyError) return io.stderr(`scout-match: ${e.message}:\n${e.problems.map((p) => `  - ${p}`).join("\n")}\n`), 2;
-    if (e instanceof UsageError || e instanceof InputError) return io.stderr(`scout-match: ${e.message}\nRun scout-match --help for usage.\n`), 2;
+    if (e instanceof UsageError || e instanceof InputError || e instanceof RegistryUsage) return io.stderr(`scout-match: ${e.message}\nRun scout-match --help for usage.\n`), 2;
     if (e instanceof RegistryError) return io.stderr(`scout-match: the registry was refused: ${e.message}. Nothing was written.\n`), 2;
     io.stderr(`scout-match: failed: ${e instanceof Error ? e.message : String(e)}\n`);
     return 1;

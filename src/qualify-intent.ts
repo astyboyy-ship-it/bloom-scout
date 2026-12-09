@@ -30,6 +30,8 @@ export const CODES = {
   SIGNATURE_INVALID: "the card's signature does not verify under the key it names",
   KEY_NOT_TRUSTED: "the policy pins another key for this agent",
   KEY_CHANGED: "the registry holds another key for this agent, from an earlier discovery",
+  STALE_EPOCH: "the card is signed with a key this agent was retired from (a rotation or revocation): a replay of an old identity",
+  KEY_REVOKED: "the registry revoked this agent's key, and no rotation has pinned a new one",
   KEY_CONFLICT: "another source in this run names the same agent with another key",
   ORIGIN_MISMATCH: "a card fetched from the web names an endpoint that is neither on the host that served it nor on a subdomain of it",
   CONSTRAINT_UNSTATED: "no price or no latency is stated, so it cannot be checked",
@@ -40,7 +42,9 @@ export const CODES = {
 } as const;
 export type Code = keyof typeof CODES;
 /** Codes about who the agent is. An agent rejected for one of these is never written to the registry. */
-export const IDENTITY_CODES: Code[] = ["CARD_UNSIGNED", "KEY_MISSING", "SIGNATURE_INVALID", "KEY_NOT_TRUSTED", "KEY_CHANGED", "KEY_CONFLICT", "ORIGIN_MISMATCH"];
+export const IDENTITY_CODES: Code[] = ["CARD_UNSIGNED", "KEY_MISSING", "SIGNATURE_INVALID", "KEY_NOT_TRUSTED", "KEY_CHANGED", "STALE_EPOCH", "KEY_REVOKED", "KEY_CONFLICT", "ORIGIN_MISMATCH"];
+/** What the registry knows of one agent's keys (see registry.ts). */
+export type KeyState = { key: string | null; epoch: number; revoked: boolean; retired: string[] };
 
 const hostname = (uri: string): string | null => {
   try {
@@ -112,7 +116,7 @@ export function parseBuyerPolicy(v: unknown): BuyerPolicy {
   return { schema: POLICY_SCHEMA, maxPriceUsd: v.maxPriceUsd as number, maxLatencyMs: v.maxLatencyMs as number, allowedScopes: strs(v.allowedScopes), requiredCapabilities: strs(v.requiredCapabilities), trustedKeys: (v.trustedKeys as Record<string, string>) ?? {} };
 }
 
-function reasonsFor(d: Discovered, all: Discovered[], policy: BuyerPolicy, pinned: Map<string, string>): Reason[] {
+function reasonsFor(d: Discovered, all: Discovered[], policy: BuyerPolicy, pinned: Map<string, string>, keys: Map<string, KeyState> | undefined): Reason[] {
   const r: Reason[] = [];
   const i = d.intent;
   if (d.signature === "absent" && i.sourceKind !== "mcp-manifest") r.push({ code: "CARD_UNSIGNED" });
@@ -122,8 +126,11 @@ function reasonsFor(d: Discovered, all: Discovered[], policy: BuyerPolicy, pinne
   if (key) {
     const want = policy.trustedKeys[i.agentId];
     if (want && want !== key) r.push({ code: "KEY_NOT_TRUSTED", key, pinned: want });
+    const state = keys?.get(i.agentId);
     const had = pinned.get(i.agentId);
-    if (had && had !== key) r.push({ code: "KEY_CHANGED", key, registry: had });
+    if (state?.revoked) r.push({ code: "KEY_REVOKED", key, epoch: state.epoch });
+    else if (state?.retired.includes(key)) r.push({ code: "STALE_EPOCH", key, epoch: state.epoch, registry: state.key });
+    else if (had && had !== key) r.push({ code: "KEY_CHANGED", key, registry: had });
     const other = all.find((o) => o !== d && o.intent.agentId === i.agentId && o.intent.ed25519PublicKey && o.intent.ed25519PublicKey !== key);
     if (other) r.push({ code: "KEY_CONFLICT", key, other: other.intent.ed25519PublicKey, otherSource: other.provenance.sourceUri });
   }
@@ -150,10 +157,12 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 /**
  * QUALIFIED candidates rank by lowest price, then lowest latency, then agentId and intentHash, so ties never depend
  * on the order sources were given. REJECTED ones follow, ordered by source. The first QUALIFIED one is selected.
+ * `keys` is the registry's key history (registry.ts identities): with it, a retired key is STALE_EPOCH and a revoked
+ * agent KEY_REVOKED; without it, any other key than the pinned one is KEY_CHANGED.
  */
-export function qualifyIntents(policy: BuyerPolicy, found: Discovered[], unreadable: Unreadable[], pinned: Map<string, string>, registryHead: string | null, canonicalize: (v: unknown) => string): QualificationMemo {
+export function qualifyIntents(policy: BuyerPolicy, found: Discovered[], unreadable: Unreadable[], pinned: Map<string, string>, registryHead: string | null, canonicalize: (v: unknown) => string, keys?: Map<string, KeyState>): QualificationMemo {
   const all = found.map((d): Candidate => {
-    const reasons = reasonsFor(d, found, policy, pinned);
+    const reasons = reasonsFor(d, found, policy, pinned, keys);
     const i = d.intent;
     return { status: reasons.length ? "REJECTED" : "QUALIFIED", rank: null, agentId: i.agentId, name: i.name, sourceUri: i.sourceUri, sourceKind: i.sourceKind, intentHash: i.intentHash, signature: d.signature, maxSpendUsd: i.constraints.maxSpendUsd, maxLatencyMs: i.constraints.maxLatencyMs, reasons };
   });

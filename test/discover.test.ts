@@ -11,7 +11,7 @@ import { discover, type Discovered } from "../src/discover.ts";
 import { loadSdk, type Sdk } from "../src/exchange.ts";
 import { cardsInText, intentHashOf, intentIntact, type IntentBody } from "../src/intent.ts";
 import { parseBuyerPolicy, PolicyError, qualifyIntents, servedBy, type QualificationMemo } from "../src/qualify-intent.ts";
-import { indexDiscovered, pinnedKeys, readRegistry, RegistryError } from "../src/registry.ts";
+import { indexDiscovered, pinnedKeys, readRegistry, RegistryError, type Entry } from "../src/registry.ts";
 
 /**
  * Discovery, qualification and the passive registry. Everything here needs only Bloom Exchange's SDK source (no npm
@@ -133,7 +133,7 @@ test("passive registry: verified identities are indexed once, a changed intent a
   const all = readRegistry(reg, S().canonicalize);
   assert.deepEqual([all.entries.length, all.entries.at(-1)?.seq, all.entries.at(-1)?.prev], [7, 6, all.entries.at(-2)?.hash]);
   assert.deepEqual(Object.keys(all.entries[0] ?? {}).sort(), ["agentId", "discoveredAt", "hash", "intent", "intentHash", "prev", "provenance", "schema", "seq"]);
-  assert.match(all.entries[0]?.provenance.contentSha256 ?? "", /^[0-9a-f]{64}$/);
+  assert.match((all.entries[0] as Entry | undefined)?.provenance.contentSha256 ?? "", /^[0-9a-f]{64}$/);
 
   const lines = readFileSync(reg, "utf8").split("\n");
   lines[2] = (lines[2] as string).replace('"maxSpendUsd":0.4', '"maxSpendUsd":0.04');

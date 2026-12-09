@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 import { discover } from "./discover.ts";
 import { loadSdk, preflightSdk } from "./exchange.ts";
 import { parseBuyerPolicy, qualifyIntents, type Candidate, type QualificationMemo, type Reason } from "./qualify-intent.ts";
-import { DEFAULT_REGISTRY, indexDiscovered, pinnedKeys, readRegistry, type IndexResult } from "./registry.ts";
+import { DEFAULT_REGISTRY, identities, indexDiscovered, pinnedKeys, readRegistry, type IndexResult } from "./registry.ts";
 
 /**
  * scout-match discover: resolve the named sources, check every card's signature, qualify each agent against the
@@ -32,6 +32,10 @@ export function says(r: Reason): string {
       return `CONSTRAINT_UNSTATED ${list(r.missing)}`;
     case "KEY_CHANGED":
       return `KEY_CHANGED: registry pinned ${short(r.registry)}, card has ${short(r.key)}`;
+    case "STALE_EPOCH":
+      return `STALE_EPOCH: ${short(r.key)} was retired; the registry is at key epoch ${String(r.epoch)}`;
+    case "KEY_REVOKED":
+      return `KEY_REVOKED at key epoch ${String(r.epoch)}`;
     case "KEY_NOT_TRUSTED":
       return `KEY_NOT_TRUSTED: policy pins ${short(r.pinned)}`;
     case "KEY_CONFLICT":
@@ -79,7 +83,7 @@ export async function discoverMain(a: DiscoverArgs, io: { stdout: (s: string) =>
   const reg = regFile ? readRegistry(regFile, sdk.canonicalize) : { entries: [], head: null };
 
   const { found, unreadable } = await discover(a.sources, { cwd: io.cwd, fetch: globalThis.fetch, sdk });
-  const memo = qualifyIntents(policy, found, unreadable, pinnedKeys(reg.entries), reg.head, sdk.canonicalize);
+  const memo = qualifyIntents(policy, found, unreadable, pinnedKeys(reg.entries), reg.head, sdk.canonicalize, identities(reg.entries));
   const idx = regFile ? indexDiscovered(regFile, found, memo, a.now ?? new Date().toISOString(), sdk.canonicalize) : null;
 
   mkdirSync(out, { recursive: true });

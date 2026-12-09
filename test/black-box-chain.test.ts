@@ -31,7 +31,7 @@ test("black-box chain end to end: discover, lock, re-check and attest PROVEN wit
     /QUALIFIED #1 {2}qwen-midprice\.sellers\.example/,
     /Intent lock: qwen-midprice\.sellers\.example/,
     /chain: {6}intent [0-9a-f]{12} -> boundary [0-9a-f]{12} \(PASS, re-checked against lock [0-9a-f]{12}\) -> final tree [0-9a-f]{10}/,
-    /inspection: zero-thought-deterministic: 0 reasoning tokens read/,
+    /inspection: zero-thought-deterministic: no prompt, transcript or model output is an input/,
     /verdict: {4}PROVEN/,
     /result: {5}VALID, PROVEN/,
     /KEY_CHANGED: registry pinned/,
