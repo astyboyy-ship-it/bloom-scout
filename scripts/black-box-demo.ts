@@ -8,17 +8,19 @@
  * Every indented line is a tool's own output, unedited; the tools print more lines than are shown. The step labels,
  * the abbreviated commands and the timing line are this script's. Each outcome is asserted: anything else prints
  * UNEXPECTED and exits 1. Offline: a throwaway git repository in the temp folder, removed at the end unless --keep.
- * Needs bloom-boundary-kit and bloom-gate beside this repository (or BLOOM_BOUNDARY_DIR, BLOOM_GATE_DIR) and a clone
- * of bloom-exchange (BLOOM_EXCHANGE_DIR or ../bloom-exchange; only its SDK source is read).
+ * Needs bloom-boundary-kit and bloom-gate with the black-box chain beside this repository (or BLOOM_BOUNDARY_DIR,
+ * BLOOM_GATE_DIR) and a clone of bloom-exchange (BLOOM_EXCHANGE_DIR or ../bloom-exchange; only its SDK source is
+ * read). scripts/siblings.ts checks them first and names the fix (exit 3).
  */
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadSdk, locateExchange, preflightSdk } from "../src/exchange.ts";
+import { loadSdk } from "../src/exchange.ts";
 import { intentHashOf, type BloomAgentIntent } from "../src/intent.ts";
 import { agentCard, MARKET, seedOf, signCard, unsignedCard } from "./discovery-fixtures.ts";
+import { EX, GATE, KIT, preflightChain } from "./siblings.ts";
 
 // As bin/scout-match.mjs does: Exchange's sources are ES modules in a package without "type": "module", and Node
 // says so once per import. Every other warning is kept.
@@ -27,18 +29,12 @@ process.on("warning", (w: Error & { code?: string }) => {
   if (w.code !== "MODULE_TYPELESS_PACKAGE_JSON") process.stderr.write(`${w.name}: ${w.message}\n`);
 });
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const KIT = resolve(process.env.BLOOM_BOUNDARY_DIR ?? join(REPO, "..", "bloom-boundary-kit"));
-const GATE = resolve(process.env.BLOOM_GATE_DIR ?? join(REPO, "..", "bloom-gate"));
-const EX = locateExchange(undefined, process.env);
 const keep = process.argv.includes("--keep");
 const showCommands = process.argv.includes("--commands");
-for (const [what, file] of [["bloom-boundary-kit (with --intent)", join(KIT, "src", "posture", "intent.ts")], ["bloom-gate (with attest --black-box)", join(GATE, "src", "chain.js")]]) {
-  if (!existsSync(file as string)) {
-    process.stderr.write(`black-box-demo: ${what} was not found beside bloom-scout (looked for ${file}); set BLOOM_BOUNDARY_DIR / BLOOM_GATE_DIR\n`);
-    process.exit(3);
-  }
-}
-preflightSdk(EX);
+preflightChain("black-box-demo", [
+  { repo: "bloom-boundary-kit", file: "src/posture/intent.ts", what: "packet --intent" },
+  { repo: "bloom-gate", file: "src/chain.js", what: "attest --black-box" },
+]);
 const sdk = await loadSdk(EX);
 
 const T = realpathSync.native(mkdtempSync(join(tmpdir(), "bloom-black-box-")));

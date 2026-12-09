@@ -92,20 +92,33 @@ so a spoofed card cannot replace the pinned key.
 (`ORIGIN_MISMATCH` otherwise; a subdomain never speaks for its parent). Redirects are refused, and plain http is
 fetched only on loopback.
 
-**The black-box chain**, from discovery to a signed final state, with bloom-boundary-kit and bloom-gate checked out
-beside this repository: `node scripts/black-box-demo.ts`. It locks the tool boundary to the qualified intent,
-re-checks it, and attests the final tree with all three hashes in one Gate receipt. Then it runs three attacks:
-a spoofed key, an injected tool and a file edited after the proof.
+**The black-box chain**, from discovery to a signed final state: `node scripts/black-box-demo.ts`, with
+bloom-boundary-kit and bloom-gate on branch `feat/black-box-chain` beside this repository. It needs no npm install;
+the clone commands are in [TESTING.md](TESTING.md#the-black-box-chain-without-npm-install). It locks the tool
+boundary to the qualified intent, re-checks it, and attests the final tree with all three hashes in one Gate receipt.
+Then it runs three attacks: a spoofed key, an injected tool and a file edited after the proof.
 
 **Act 2: whether to pay**, on top of that chain: `node scripts/clearing-demo.ts`.
-- **What it does:** it hands a narrowed lease down from the lock (`bloom-boundary lease issue`), and records the
-  counterparty's signed tool receipt and the payment rail's signed settlement in an append-only witness ledger
-  (`witness add`).
+- **What it does:** it hands a narrowed lease down from the lock (`bloom-boundary lease issue`). Then it records the
+  counterparty's signed tool receipt, and a settlement signed by a stand-in payment rail (a key made on your machine),
+  in an append-only witness ledger (`witness add`).
 - **The decision:** it runs `gate verify --worktree`, then asks `bloom-boundary clear` whether to pay. The answer is
   CLEARED, with a JSON decision and a short memo.
 - **Seven attacks:** a retried callback, a conflicting amount under the same payment id, an unpinned rail, a
   sub-lease asking for more, an expired then revoked lease, a hand-edited ledger, and no settlement at all. The rules
   are in bloom-boundary-kit's `docs/authority.md`.
+
+**What the chain does not do yet:**
+- **No live payment rail is connected.** A real rail (a signed webhook, an x402 payment) needs a bridge that checks
+  the rail's own proof and signs a witness statement with a key you pin. That bridge is not built.
+- **Calls are not blocked one by one.** A lease is checked when it is issued, when `clear` runs, and against the tool
+  receipts the counterparty signs. Enforcing it on each call is a runtime's job (Bloom Harness), and is not built yet.
+- **The clock and the trust are inputs you give.** `--now` is the only clock a command reads (the current time if you
+  leave it out). The only keys trusted are the ones you pass (`--trust`, `--gate-trust`, `--witness-trust`) and the
+  counterparty's key inside the `--intent` file. The decision records both.
+- **Gate reads files and exit codes, not the model.** Its attestation lists its inputs (git trees, proof exit codes,
+  test counts, diff findings, the intent hash, the boundary proof) and states that no prompt, transcript or model
+  output is an input.
 
 ## Commands and exit codes
 

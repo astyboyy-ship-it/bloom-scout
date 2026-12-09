@@ -8,27 +8,31 @@
  *
  * Every indented line is a tool's own output, unedited (or the memo's first sentence, read from the file the tool
  * wrote); the step labels and the timing line are this script's. Each outcome is asserted: anything else prints
- * UNEXPECTED and exits 1. Needs what Act 1 needs.
+ * UNEXPECTED and exits 1. Needs what Act 1 needs, and the kit's lease, witness and clear: scripts/siblings.ts checks
+ * them first and names the fix (exit 3).
  */
 import { spawnSync } from "node:child_process";
 import { createPrivateKey, createPublicKey } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { locateExchange } from "../src/exchange.ts";
 import type { BloomAgentIntent } from "../src/intent.ts";
 import { seedOf } from "./discovery-fixtures.ts";
+import { EX, GATE, KIT, preflightChain } from "./siblings.ts";
 
 process.removeAllListeners("warning");
 process.on("warning", (w: Error & { code?: string }) => {
   if (w.code !== "MODULE_TYPELESS_PACKAGE_JSON") process.stderr.write(`${w.name}: ${w.message}\n`);
 });
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const KIT = resolve(process.env.BLOOM_BOUNDARY_DIR ?? join(REPO, "..", "bloom-boundary-kit"));
-const GATE = resolve(process.env.BLOOM_GATE_DIR ?? join(REPO, "..", "bloom-gate"));
 const keep = process.argv.includes("--keep");
 const showCommands = process.argv.includes("--commands");
-const env: NodeJS.ProcessEnv = { ...process.env, BLOOM_EXCHANGE_DIR: locateExchange(undefined, process.env), BLOOM_BOUNDARY_DIR: KIT, BLOOM_GATE_DIR: GATE };
+preflightChain("clearing-demo", [
+  { repo: "bloom-boundary-kit", file: "src/authority/clear.ts", what: "lease, witness and clear" },
+  { repo: "bloom-boundary-kit", file: "src/posture/intent.ts", what: "packet --intent" },
+  { repo: "bloom-gate", file: "src/chain.js", what: "attest --black-box" },
+]);
+const env: NodeJS.ProcessEnv = { ...process.env, BLOOM_EXCHANGE_DIR: EX, BLOOM_BOUNDARY_DIR: KIT, BLOOM_GATE_DIR: GATE };
 for (const k of ["NODE_TEST_CONTEXT", "NODE_OPTIONS", "CLAUDECODE", "CLAUDE_PROJECT_DIR"]) delete env[k];
 
 const act1 = spawnSync(process.execPath, [join(REPO, "scripts", "black-box-demo.ts"), "--keep"], { env, encoding: "utf8", timeout: 600_000 });
