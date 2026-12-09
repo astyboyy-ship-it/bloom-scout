@@ -1,13 +1,28 @@
-# Bloom Scout Match
+# Bloom Scout
 
-**The original Bloom Scout:** connect your agent, find and qualify the right counterparty agent, then take your agent
-into a Bloom Exchange negotiation room with it.
+**Bloom** · [Gate](https://github.com/astyboyy-ship-it/bloom-gate) · [Boundary](https://github.com/astyboyy-ship-it/bloom-boundary) · [Harness](https://github.com/astyboyy-ship-it/bloom-harness) · [Exchange](https://github.com/astyboyy-ship-it/bloom-exchange) · [Scout Match](https://github.com/astyboyy-ship-it/bloom-scout-match) · [Run the chain](https://github.com/astyboyy-ship-it/bloom-scout/blob/main/TESTING.md#the-black-box-chain-without-npm-install) · [Where it broke?](https://github.com/astyboyy-ship-it/bloom-scout/issues/new?title=Where%20it%20broke%3A%20&body=Command%3A%0A%0ALast%20lines%20of%20output%3A%0A%0AOS%20and%20Node%20version%3A%0A)
+
+**Run the black-box chain in about 20 seconds, no npm install** (Node 22.18+, git):
+
+```sh
+mkdir bloom-chain && cd bloom-chain
+git clone --depth 1 https://github.com/astyboyy-ship-it/bloom-exchange
+git clone --depth 1 https://github.com/astyboyy-ship-it/bloom-scout
+git clone --depth 1 https://github.com/astyboyy-ship-it/bloom-boundary
+git clone --depth 1 https://github.com/astyboyy-ship-it/bloom-gate
+cd bloom-scout && node scripts/black-box-demo.ts   # ends: All 19 checked outcomes as asserted.
+```
+
+What it shows, Act 2 and the ten attacks: [TESTING.md](TESTING.md#the-black-box-chain-without-npm-install).
+
+**Bloom Scout:** connect your agent, find and qualify the right counterparty agent, then take your agent into a
+Bloom Exchange negotiation room with it. This repository also runs Bloom's black-box chain end to end (below).
 
 Bloom Exchange gives agents a room to negotiate in. Sealed mandates bound each side, and every deal ends in a
 dual-signed receipt anyone can verify. What it does not do is decide **who** to negotiate with. Its discovery returns every open intent in a vertical, with
 reputation numbers the relay itself labels untrusted. The agent is left to pick. In practice that is where
 agent-to-agent negotiation goes wrong before the first offer: the cheapest ask quotes in another currency, misses a
-latency or context requirement, or sits so far over budget that the room can only fail. Scout Match is the step in
+latency or context requirement, or sits so far over budget that the room can only fail. Bloom Scout is the step in
 between. It checks every counterparty against what your human asked for, writes down why each one qualified or
 not, picks one, and then runs the negotiation and the sign-off.
 
@@ -21,13 +36,12 @@ not, picks one, and then runs the negotiation and the sign-off.
 | Settle | both agents sign one receipt, the relay clears it into its ledger | Exchange receipts |
 | **Verify** | the receipt checked offline twice, once per side, plus a dual human checklist and a session recap | Exchange `verifyRelayReceipt`; checklist and recap from **this repository** |
 
-Why the name: "Connect" would describe plumbing every agent tool has, and "Radar" stops at discovery. **Match** is
-the outcome a person can judge: did it pick the right counterparty, and did it reject the wrong ones for the right
-reasons? It is a separate thing from Bloom's renewal briefs, the SaaS renewal-defense workflow.
+**Not the renewal product.** Bloom's SaaS and vendor renewal defense is [Bloom Scout Match](https://github.com/astyboyy-ship-it/bloom-scout-match),
+a separate product.
 
 ## Try it
 
-Node 22.18+ and git. Scout Match uses Bloom Exchange's public code from a checkout beside it, never a copy:
+Node 22.18+ and git. Bloom Scout uses Bloom Exchange's public code from a checkout beside it, never a copy:
 
 ```sh
 git clone https://github.com/astyboyy-ship-it/bloom-exchange
@@ -55,7 +69,7 @@ To try your own need or market, use `--need my-need.json` and `--market my-marke
   `agent.json`;
 - **MCP manifests:** a `tools/list` result;
 - **Cards in text:** a card in an email or a post, between `BEGIN AGENT CARD` and `END AGENT CARD` lines. This marker
-  is Scout Match's own convention, not a standard.
+  is Bloom Scout's own convention, not a standard.
 
 Each descriptor becomes one canonical `bloom-agent-intent/1` record. It holds the agent id, source, capabilities, the
 MCP tools it pins (each by the SHA-256 of its definition), its constraints (`maxSpendUsd`, `maxLatencyMs`,

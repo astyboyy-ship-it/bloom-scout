@@ -1,4 +1,4 @@
-# Testing Bloom Scout Match
+# Testing Bloom Scout
 
 About 5 minutes the first time, most of it Bloom Exchange's `npm ci`. Then about 3 seconds a run. The black-box
 chain alone needs no `npm ci`: start with the next section.

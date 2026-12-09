@@ -10,7 +10,7 @@ import { RegistryUsage, registryMain } from "./registry-cmd.ts";
 import { dualChecklist, matchReport, sessionRecap } from "./report.ts";
 import { runSession, type Market } from "./session.ts";
 
-export const USAGE = `Bloom Scout Match: find, qualify and match the right counterparty agent, then take your agent into a
+export const USAGE = `Bloom Scout: find, qualify and match the right counterparty agent, then take your agent into a
 Bloom Exchange negotiation room with it.
 
 Usage:

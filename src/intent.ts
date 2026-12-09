@@ -128,7 +128,7 @@ const BLOCK = /-----BEGIN AGENT CARD-----([\s\S]*?)-----END AGENT CARD-----/g;
 
 /**
  * Cards carried in text, such as an email signature or a post: each between BEGIN AGENT CARD and END AGENT CARD
- * lines, as JSON or as base64url of it (mail clients rewrap JSON; base64 survives that). This marker is Scout Match's
+ * lines, as JSON or as base64url of it (mail clients rewrap JSON; base64 survives that). This marker is Bloom Scout's
  * own convention, not a standard. The card inside is checked exactly like one served from a well-known path.
  */
 export function cardsInText(text: string): unknown[] {

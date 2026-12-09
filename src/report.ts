@@ -8,7 +8,7 @@ const cell = (s: string) => s.replace(/\|/g, "\\|");
 export function matchReport(r: SessionResult): string {
   const label = (owner: string) => r.sellerLabels[owner] ?? short(owner);
   const L = [
-    "# Bloom Scout Match: match report",
+    "# Bloom Scout: match report",
     "",
     `Need: **${r.need.name}** · ${r.need.vertical} · ceiling ${r.need.ceilingAtomic} ${r.need.currency} (sealed in your mandate) · stretch ${r.need.stretchPct}%`,
     `Requirements: ${r.need.requirements.map((q) => `${q.field} ${q.op} ${q.value}`).join(", ") || "none"}`,
@@ -31,7 +31,7 @@ export function matchReport(r: SessionResult): string {
 export function sessionRecap(r: SessionResult): string {
   const label = (who: string) => (who === "seller" && r.chosen ? `seller (${r.sellerLabels[r.chosen.owner] ?? short(r.chosen.owner)})` : who);
   const t0 = Date.parse(r.startedAt);
-  const L = ["# Bloom Scout Match: session recap", "", `Relay: a local Bloom Exchange relay (in-memory) · buyer key ${short(r.buyer)} · outcome **${r.outcome}**`, ""];
+  const L = ["# Bloom Scout: session recap", "", `Relay: a local Bloom Exchange relay (in-memory) · buyer key ${short(r.buyer)} · outcome **${r.outcome}**`, ""];
   if (!r.room) return `${[...L, "No room was opened: no counterparty qualified."].join("\n")}\n`;
   L.push(`Room ${r.room.id} · ${r.room.rounds} counter round(s) of ${r.room.maxRounds} · final status ${r.room.status}`, "", "| # | Move | By | Price | At |", "|---|---|---|---|---|");
   for (const m of r.moves) L.push(`| ${m.seq} | ${m.type} | ${label(m.by)} | ${m.priceAtomic ?? ""} | +${((Date.parse(m.at) - t0) / 1000).toFixed(2)} s |`);

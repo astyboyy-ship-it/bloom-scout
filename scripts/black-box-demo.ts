@@ -1,5 +1,5 @@
 /**
- * The black-box chain on one screen. Scout Match discovers and qualifies a counterparty, bloom-boundary locks the
+ * The black-box chain on one screen. Bloom Scout discovers and qualifies a counterparty, bloom-boundary locks the
  * tool boundary to it, an "agent" changes the code, the boundary is re-checked, and Bloom Gate attests the final tree
  * with the chain in one signed receipt. Then three attacks.
  *

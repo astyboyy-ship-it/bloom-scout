@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 /**
- * Bloom Scout Match runs on public Bloom Exchange code, never a copy of it: the relay, the SDK, the schemas and
+ * Bloom Scout runs on public Bloom Exchange code, never a copy of it: the relay, the SDK, the schemas and
  * Exchange's own reference sellers are loaded from a bloom-exchange checkout (main branch). This file finds that
  * checkout, says exactly what is missing when something is, and starts a local relay on a free port.
  */
@@ -39,7 +39,7 @@ export function preflight(dir: string): void {
 
 /**
  * Discovery needs less: the SDK's canonical JSON, its Agent Card verifier and its agent key, plain TypeScript with no
- * dependencies, so a clone without `npm ci` is enough. Scout Match signs and checks nothing with code of its own.
+ * dependencies, so a clone without `npm ci` is enough. Bloom Scout signs and checks nothing with code of its own.
  */
 export function preflightSdk(dir: string): void {
   if (!["canonical.ts", "verify.ts", "agent-key.ts"].every((f) => existsSync(join(dir, "packages", "sdk", "src", f))))

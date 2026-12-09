@@ -55,7 +55,7 @@ function line(c: Candidate, width: number): string {
 
 export function renderDiscovery(memo: QualificationMemo, idx: IndexResult | null, registryShown: string | null, outShown: string, written: string[], sources: number): string {
   const width = Math.max(0, ...memo.candidates.map((c) => c.agentId.length));
-  const L = [`Bloom Scout Match · discover · ${memo.inspection}: ${memo.candidates.length} agent(s) from ${sources} source(s), no model call`];
+  const L = [`Bloom Scout · discover · ${memo.inspection}: ${memo.candidates.length} agent(s) from ${sources} source(s), no model call`];
   for (const c of memo.candidates) L.push(line(c, width));
   for (const u of memo.unreadable) L.push(`  UNREADABLE    ${u.sourceUri}: ${u.problem}`);
   const sel = memo.selected && memo.candidates.find((c) => c.intentHash === memo.selected?.intentHash);

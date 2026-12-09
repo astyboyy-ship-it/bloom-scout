@@ -2,8 +2,8 @@ import type { ExchangeModules } from "./exchange.ts";
 import { naivePick, qualify, type Candidate, type Need, type Verdict } from "./qualify.ts";
 
 /**
- * One Scout Match session on a local Bloom Exchange relay: Exchange's reference sellers publish a small market,
- * the buyer's agent discovers it, Scout Match qualifies every counterparty and picks one, the two agents negotiate
+ * One Bloom Scout session on a local Bloom Exchange relay: Exchange's reference sellers publish a small market,
+ * the buyer's agent discovers it, Bloom Scout qualifies every counterparty and picks one, the two agents negotiate
  * in a room inside sealed mandates, both sign, the seller clears, and the receipt is verified offline twice, once
  * with each side's own mandate opening (the two human checks).
  */
@@ -51,7 +51,7 @@ export async function runSession(mods: ExchangeModules, relayUrl: string, need: 
 
   // 1. Connect the buyer's agent and discover.
   const buyer = await transport();
-  await buyer.registerAgent({ displayName: "Bloom Scout Match buyer (demo)", org: "Bloom Scout" });
+  await buyer.registerAgent({ displayName: "Bloom Scout buyer (demo)", org: "Bloom Scout" });
   const intents = (await buyer.discoverIntents({ vertical: need.vertical, role: "seller", limit: 50 })) as { id: string; owner: string; capabilityTags: string[]; spec: Record<string, unknown> }[];
   const candidates: Candidate[] = await Promise.all(
     intents.map(async (i) => {
