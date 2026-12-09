@@ -7,16 +7,16 @@ import { fileURLToPath } from "node:url";
 
 /**
  * The whole black-box chain through the three real CLIs, by running scripts/black-box-demo.ts, which asserts each
- * of its outcomes. Needs bloom-boundary-kit (with --intent) and bloom-gate (with attest --black-box) beside this
+ * of its outcomes. Needs bloom-boundary (with --intent) and bloom-gate (with attest --black-box) beside this
  * repository, or BLOOM_BOUNDARY_DIR / BLOOM_GATE_DIR, and a bloom-exchange clone; without them it skips and says so.
  */
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const EX = resolve(process.env.BLOOM_EXCHANGE_DIR ?? join(REPO, "..", "bloom-exchange"));
-const KIT = resolve(process.env.BLOOM_BOUNDARY_DIR ?? join(REPO, "..", "bloom-boundary-kit"));
+const KIT = resolve(process.env.BLOOM_BOUNDARY_DIR ?? (["bloom-boundary", "bloom-boundary-kit"].map((n) => join(REPO, "..", n)).find((d) => existsSync(d)) ?? join(REPO, "..", "bloom-boundary")));
 const GATE = resolve(process.env.BLOOM_GATE_DIR ?? join(REPO, "..", "bloom-gate"));
 const need: [string, string][] = [
   [join(EX, "packages", "sdk", "src", "verify.ts"), "a bloom-exchange clone"],
-  [join(KIT, "src", "posture", "intent.ts"), "bloom-boundary-kit with --intent"],
+  [join(KIT, "src", "posture", "intent.ts"), "bloom-boundary with --intent"],
   [join(GATE, "src", "chain.js"), "bloom-gate with attest --black-box"],
 ];
 const missing = need.filter(([f]) => !existsSync(f)).map(([, what]) => what);

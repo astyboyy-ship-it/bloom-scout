@@ -93,7 +93,7 @@ so a spoofed card cannot replace the pinned key.
 fetched only on loopback.
 
 **The black-box chain**, from discovery to a signed final state: `node scripts/black-box-demo.ts`, with
-bloom-boundary-kit and bloom-gate on branch `feat/black-box-chain` beside this repository. It needs no npm install;
+bloom-boundary and bloom-gate beside this repository. It needs no npm install;
 the clone commands are in [TESTING.md](TESTING.md#the-black-box-chain-without-npm-install). It locks the tool
 boundary to the qualified intent, re-checks it, and attests the final tree with all three hashes in one Gate receipt.
 Then it runs three attacks: a spoofed key, an injected tool and a file edited after the proof.
@@ -106,7 +106,7 @@ Then it runs three attacks: a spoofed key, an injected tool and a file edited af
   CLEARED, with a JSON decision and a short memo.
 - **Seven attacks:** a retried callback, a conflicting amount under the same payment id, an unpinned rail, a
   sub-lease asking for more, an expired then revoked lease, a hand-edited ledger, and no settlement at all. The rules
-  are in bloom-boundary-kit's `docs/authority.md`.
+  are in bloom-boundary's `docs/authority.md`.
 
 **What the chain does not do yet:**
 - **No live payment rail is connected.** A real rail (a signed webhook, an x402 payment) needs a bridge that checks

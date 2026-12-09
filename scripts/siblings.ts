@@ -1,7 +1,7 @@
 /**
- * Where the two demos find the other repositories, and what to type when one is missing or on another branch:
- * bloom-boundary-kit and bloom-gate with the black-box chain (branch feat/black-box-chain until it is merged), beside
- * this repository or at BLOOM_BOUNDARY_DIR / BLOOM_GATE_DIR, and a bloom-exchange clone at BLOOM_EXCHANGE_DIR or
+ * Where the two demos find the other repositories, and what to type when one is missing or out of date:
+ * bloom-boundary and bloom-gate beside this repository (a clone made before the rename, ../bloom-boundary-kit,
+ * also works) or at BLOOM_BOUNDARY_DIR / BLOOM_GATE_DIR, and a bloom-exchange clone at BLOOM_EXCHANGE_DIR or
  * ../bloom-exchange (only its SDK source is read, so no npm install). Like scout-match's own preflight, each check
  * names what it looked for and the one command that fixes it, then exits 3.
  */
@@ -11,14 +11,14 @@ import { fileURLToPath } from "node:url";
 import { EnvError, EXCHANGE_URL, locateExchange, preflightSdk } from "../src/exchange.ts";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const BRANCH = "feat/black-box-chain";
 const OWNER = EXCHANGE_URL.slice(0, EXCHANGE_URL.lastIndexOf("/") + 1);
-export const KIT = resolve(process.env.BLOOM_BOUNDARY_DIR ?? join(REPO, "..", "bloom-boundary-kit"));
+const beside = (...names: string[]) => names.map((n) => join(REPO, "..", n)).find((d) => existsSync(d)) ?? join(REPO, "..", names[0]);
+export const KIT = resolve(process.env.BLOOM_BOUNDARY_DIR ?? beside("bloom-boundary", "bloom-boundary-kit"));
 export const GATE = resolve(process.env.BLOOM_GATE_DIR ?? join(REPO, "..", "bloom-gate"));
 export const EX = locateExchange(undefined, process.env);
 
 const SIBLINGS = {
-  "bloom-boundary-kit": { dir: KIT, bin: "bin/boundary.mjs", env: "BLOOM_BOUNDARY_DIR" },
+  "bloom-boundary": { dir: KIT, bin: "bin/boundary.mjs", env: "BLOOM_BOUNDARY_DIR" },
   "bloom-gate": { dir: GATE, bin: "bin/gate.js", env: "BLOOM_GATE_DIR" },
 } as const;
 export type Need = { repo: keyof typeof SIBLINGS; file: string; what: string };
@@ -29,8 +29,8 @@ export function preflightChain(script: string, needs: Need[]): void {
       const s = SIBLINGS[repo];
       if (existsSync(join(s.dir, file))) continue;
       if (!existsSync(join(s.dir, s.bin)))
-        throw new EnvError(`${repo} was not found at ${s.dir} (no ${s.bin} there).`, `git clone -b ${BRANCH} ${OWNER}${repo} beside bloom-scout, or set ${s.env}`);
-      throw new EnvError(`The ${repo} checkout at ${s.dir} is on a branch without ${what} (no ${file} there).`, `git -C "${s.dir}" fetch origin ${BRANCH}:${BRANCH} && git -C "${s.dir}" switch ${BRANCH}`);
+        throw new EnvError(`${repo} was not found at ${s.dir} (no ${s.bin} there).`, `git clone ${OWNER}${repo} beside bloom-scout, or set ${s.env}`);
+      throw new EnvError(`The ${repo} checkout at ${s.dir} predates ${what} (no ${file} there).`, `git -C "${s.dir}" switch main && git -C "${s.dir}" pull --ff-only`);
     }
     try {
       preflightSdk(EX);

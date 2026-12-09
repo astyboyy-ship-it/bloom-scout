@@ -7,16 +7,16 @@ import { fileURLToPath } from "node:url";
 
 /**
  * Act 2 end to end through the three real CLIs: scripts/clearing-demo.ts, which runs Act 1 first and asserts each of
- * its own outcomes. Needs bloom-boundary-kit (with the authority commands) and bloom-gate (with attest --black-box)
+ * its own outcomes. Needs bloom-boundary (with the authority commands) and bloom-gate (with attest --black-box)
  * beside this repository, or BLOOM_BOUNDARY_DIR / BLOOM_GATE_DIR, and a bloom-exchange clone; skips without them.
  */
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const EX = resolve(process.env.BLOOM_EXCHANGE_DIR ?? join(REPO, "..", "bloom-exchange"));
-const KIT = resolve(process.env.BLOOM_BOUNDARY_DIR ?? join(REPO, "..", "bloom-boundary-kit"));
+const KIT = resolve(process.env.BLOOM_BOUNDARY_DIR ?? (["bloom-boundary", "bloom-boundary-kit"].map((n) => join(REPO, "..", n)).find((d) => existsSync(d)) ?? join(REPO, "..", "bloom-boundary")));
 const GATE = resolve(process.env.BLOOM_GATE_DIR ?? join(REPO, "..", "bloom-gate"));
 const need: [string, string][] = [
   [join(EX, "packages", "sdk", "src", "verify.ts"), "a bloom-exchange clone"],
-  [join(KIT, "src", "authority", "clear.ts"), "bloom-boundary-kit with lease, witness and clear"],
+  [join(KIT, "src", "authority", "clear.ts"), "bloom-boundary with lease, witness and clear"],
   [join(GATE, "src", "chain.js"), "bloom-gate with attest --black-box"],
 ];
 const missing = need.filter(([f]) => !existsSync(f)).map(([, what]) => what);

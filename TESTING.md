@@ -5,15 +5,14 @@ chain alone needs no `npm ci`: start with the next section.
 
 ## The black-box chain, without npm install
 
-Node 22.18 or newer, and git. Until `feat/black-box-chain` is merged, clone that branch of three repositories side
-by side with Bloom Exchange's `main`, of which only the SDK source is read:
+Node 22.18 or newer, and git. Clone four repositories side by side; of Bloom Exchange only the SDK source is read:
 
 ```sh
 mkdir bloom-chain && cd bloom-chain
 git clone --depth 1 https://github.com/astyboyy-ship-it/bloom-exchange
-git clone --depth 1 -b feat/black-box-chain https://github.com/astyboyy-ship-it/bloom-scout
-git clone --depth 1 -b feat/black-box-chain https://github.com/astyboyy-ship-it/bloom-boundary-kit
-git clone --depth 1 -b feat/black-box-chain https://github.com/astyboyy-ship-it/bloom-gate
+git clone --depth 1 https://github.com/astyboyy-ship-it/bloom-scout
+git clone --depth 1 https://github.com/astyboyy-ship-it/bloom-boundary
+git clone --depth 1 https://github.com/astyboyy-ship-it/bloom-gate
 cd bloom-scout
 node scripts/black-box-demo.ts
 node scripts/clearing-demo.ts
@@ -25,14 +24,14 @@ node scripts/clearing-demo.ts
 - **Each demo works in a new folder in your temp directory** and removes it at the end, so the clones stay clean
   (`git status`). `--keep` keeps the folder and prints its path last; `--commands` prints every command in full.
 - **Checkouts somewhere else:** set `BLOOM_EXCHANGE_DIR`, `BLOOM_BOUNDARY_DIR` and `BLOOM_GATE_DIR`.
-- **A missing clone or another branch** stops a demo with exit 3. It names the file it looked for and prints the one
+- **A missing or out-of-date clone** stops a demo with exit 3. It names the file it looked for and prints the one
   command that fixes it.
 
 **Break it yourself.** Keep a run, then change things by hand (bash; on Windows, Git Bash):
 
 ```sh
 node scripts/clearing-demo.ts --keep          # the last line is: Kept: <folder>
-KIT="$PWD/../bloom-boundary-kit"; GATE="$PWD/../bloom-gate"
+KIT="$PWD/../bloom-boundary"; GATE="$PWD/../bloom-gate"
 cd "<folder>/work"
 PUB=$(node -p "require('crypto').createPublicKey(require('fs').readFileSync('proof/op.pem')).export({format:'jwk'}).x")
 node "$GATE/bin/gate.js" verify proof/attestation.json --trust "$PUB" --intent proof/discovery/qualified-intent.json --boundary proof/recheck/boundary-proof.json --worktree
@@ -51,7 +50,7 @@ node "$KIT/bin/boundary.mjs" ledger verify proof/ledger.jsonl
 
 | Clone | Expected without npm install |
 |---|---|
-| bloom-boundary-kit | 71 tests: 67 pass, 4 skip. They need Bloom Exchange's renewal-brief engine, which its `main` does not carry. |
+| bloom-boundary | 71 tests: 67 pass, 4 skip. They need Bloom Exchange's renewal-brief engine, which its `main` does not carry. |
 | bloom-gate | 185 tests: 178 pass, 7 todo |
 | bloom-scout | 24 tests: 22 pass, 2 skip. They need Exchange's relay, set up as in step 1. |
 

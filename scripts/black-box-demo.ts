@@ -8,7 +8,7 @@
  * Every indented line is a tool's own output, unedited; the tools print more lines than are shown. The step labels,
  * the abbreviated commands and the timing line are this script's. Each outcome is asserted: anything else prints
  * UNEXPECTED and exits 1. Offline: a throwaway git repository in the temp folder, removed at the end unless --keep.
- * Needs bloom-boundary-kit and bloom-gate with the black-box chain beside this repository (or BLOOM_BOUNDARY_DIR,
+ * Needs bloom-boundary and bloom-gate beside this repository (or BLOOM_BOUNDARY_DIR,
  * BLOOM_GATE_DIR) and a clone of bloom-exchange (BLOOM_EXCHANGE_DIR or ../bloom-exchange; only its SDK source is
  * read). scripts/siblings.ts checks them first and names the fix (exit 3).
  */
@@ -32,7 +32,7 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const keep = process.argv.includes("--keep");
 const showCommands = process.argv.includes("--commands");
 preflightChain("black-box-demo", [
-  { repo: "bloom-boundary-kit", file: "src/posture/intent.ts", what: "packet --intent" },
+  { repo: "bloom-boundary", file: "src/posture/intent.ts", what: "packet --intent" },
   { repo: "bloom-gate", file: "src/chain.js", what: "attest --black-box" },
 ]);
 const sdk = await loadSdk(EX);

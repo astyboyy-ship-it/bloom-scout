@@ -28,8 +28,8 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const keep = process.argv.includes("--keep");
 const showCommands = process.argv.includes("--commands");
 preflightChain("clearing-demo", [
-  { repo: "bloom-boundary-kit", file: "src/authority/clear.ts", what: "lease, witness and clear" },
-  { repo: "bloom-boundary-kit", file: "src/posture/intent.ts", what: "packet --intent" },
+  { repo: "bloom-boundary", file: "src/authority/clear.ts", what: "lease, witness and clear" },
+  { repo: "bloom-boundary", file: "src/posture/intent.ts", what: "packet --intent" },
   { repo: "bloom-gate", file: "src/chain.js", what: "attest --black-box" },
 ]);
 const env: NodeJS.ProcessEnv = { ...process.env, BLOOM_EXCHANGE_DIR: EX, BLOOM_BOUNDARY_DIR: KIT, BLOOM_GATE_DIR: GATE };
